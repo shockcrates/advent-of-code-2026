@@ -36,7 +36,8 @@ def FancyCalculator(display: list[int], command: str): # may have side effects l
 
 
 
-reachable_numbers = {}
+
+reachable_numbers = {'0' : ""}
 with open(file="Day5/data.txt", mode='r', encoding="utf-8") as fs:
     line = fs.read().strip('\n')
     buttons = line.split(" ")
@@ -47,10 +48,126 @@ display = [0]
 # create combinations
 # only number-only buttons can be pressed first 
 # if the display has been cleared out with a backspace, only a number can be used (display shows zero)
-buttons_pushed = []
+
+
+def recursive_dfs_modified(limit: int, display: list[int], clean_buttons: list[str], operation_stack: list[int], reachable_numbers: dict[str, str] ):
+    if len(operation_stack) > limit:
+            return
+
+    current_display = display.copy()
+    current_operation_stack = operation_stack.copy()
+
+    current_display = FancyCalculator(current_display, clean_buttons[current_operation_stack[-1]])
+
+    if len(current_display) > 4:
+        return
+
+    display_str = "".join(map(str,current_display))
+    if not display_str in reachable_numbers:
+        operation_txt = [clean_buttons[i] for i in operation_stack]
+        buttons_pressed = f"{''.join(f"[{word}]" for word in operation_txt)}"
+        reachable_numbers[display_str] = buttons_pressed
+
+    if current_operation_stack[-1] == len(clean_buttons):#dont think this can happen now
+        return
+    
+    for i in range(0, len(clean_buttons)):
+        recursive_dfs_modified(limit, current_display, clean_buttons, [*current_operation_stack, i], reachable_numbers)
+
+    return reachable_numbers
+
+operation_stack = [] 
+value_stack = [[0]]
+Unsatisfied = True
+first_pass = False
+let_pass = True
+limit = 12
+depth = 0
 inner_buttons = ["", *clean_buttons] # add a no op at the front
-#exp_count = 10
+
 for i in range(0, len(clean_buttons)):
+    operation_stack.append(i)
+    reachable_numbers = recursive_dfs_modified(limit, display, clean_buttons, operation_stack, reachable_numbers)
+    operation_stack.pop()
+
+""" 
+while Unsatisfied:
+    print(operation_stack)
+
+    valid = True
+    if len(value_stack) == len(operation_stack) + 1:
+        print()
+        
+    display = FancyCalculator(display, clean_buttons[operation_stack[-1]])
+
+    if len(display) > 4: # reached the end
+        valid = False
+        display = value_stack[-1]
+        #hold = operation_stack.pop()
+        
+        
+    if valid:
+        value_stack.append(display)
+
+        display_str = "".join(map(str,display))
+        if not display_str in reachable_numbers:
+            operation_txt = [clean_buttons[i] for i in operation_stack]
+            buttons_pressed = f"{''.join(f"[{word}]" for word in operation_txt)}"
+            reachable_numbers[display_str] = buttons_pressed
+
+    if not valid and first_pass:
+        let_pass = True
+        value_stack.append(value_stack[-1])
+    
+    if operation_stack[-1] >= len(clean_buttons) - 1 and not first_pass :
+        hold = operation_stack.pop()
+        if valid:
+            value_stack.pop()
+        if len(operation_stack) > 0:
+            hold = operation_stack.pop()
+            value_stack.pop()
+        else:
+            if hold == len(clean_buttons) - 1:
+                Unsatisfied = False
+                continue
+        if len(operation_stack) != 0:
+            display = value_stack[-1]
+        if hold != len(clean_buttons) - 1:
+            operation_stack.append(hold + 1)
+            first_pass = True
+        else:
+            if len(operation_stack) != 0:
+                if operation_stack[-1] != len(clean_buttons)-1:
+                    operation_stack[-1] = operation_stack[-1] + 1
+                    value_stack.pop()
+                    display = value_stack[-1]
+            else:
+                Unsatisfied = False
+                continue
+        continue
+    
+
+    if len(operation_stack) >= limit and not first_pass:
+        hold = operation_stack.pop()
+        if valid or let_pass:
+            value_stack.pop()
+            let_pass = False
+        display = value_stack[-1]
+        if hold != len(clean_buttons) - 1:
+            operation_stack.append(hold + 1)
+        continue
+
+    first_pass = False
+    operation_stack.append(0)
+ """
+
+
+            
+
+
+    
+
+""" for i in range(0, len(clean_buttons)):
     for j in range(0, len(inner_buttons)):
         for k in range(0, len(inner_buttons)):
             display = FancyCalculator(display, clean_buttons[i])
@@ -64,12 +181,16 @@ for i in range(0, len(clean_buttons)):
                 buttons_pressed = f"[{clean_buttons[i]}]{f"[{inner_buttons[j]}]" if j > 0 else ""}{f"[{inner_buttons[k]}]" if j > 0 and k > 0 else ""}"
                 reachable_numbers[display_str] = buttons_pressed
                 #print(f"{display_str} - {buttons_pressed}")
-            display = [0]
+            display = [0] """
 
 total = 0
 for key, num in dict(sorted(reachable_numbers.items())).items():
-    print(f"{key} - {num}")
+    # print(f"{key} - {num}")
     total += int(key)
+
+for i in range(0, 10000):
+    if str(i) not in reachable_numbers:
+        print(f"MISSING: {i}")
 
 print(total)
     
