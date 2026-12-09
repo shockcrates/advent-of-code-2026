@@ -1,3 +1,5 @@
+from collections import deque
+
 def FancyCalculator(display: list[int], command: str): # may have side effects lol
     currentDisplay = display.copy()
     match command:
@@ -49,6 +51,40 @@ display = [0]
 # only number-only buttons can be pressed first 
 # if the display has been cleared out with a backspace, only a number can be used (display shows zero)
 
+def IterativeBFS(display: list[int], buttons: list[str], limit: int | None = None):
+    DQ= deque()
+    visited = set()
+    DQ.append((display, []))
+    visited.add(tuple(display))
+    reachable_numbers = {"0": []}
+
+    while DQ:
+        curr_display, operation_stack = DQ.popleft()
+
+        if limit is not None and len(operation_stack) >= limit:
+            continue
+
+        for button in buttons:
+            new_display = FancyCalculator(curr_display, button)
+
+            if len(new_display) > 4:
+                continue
+
+            new_operation_stack = [*operation_stack, button]
+            display_str = "".join(map(str, new_display))
+            if not display_str in reachable_numbers:
+                # operation_txt = [buttons[i] for i in operation_stack]
+                buttons_pressed = f"{''.join(f"[{word}]" for word in new_operation_stack)}"
+                reachable_numbers[display_str] = buttons_pressed
+
+            if tuple(new_display) in visited:
+                continue
+
+            visited.add(tuple(new_display))
+            DQ.append((new_display, new_operation_stack))
+    return reachable_numbers
+
+
 
 def recursive_dfs_modified(limit: int, display: list[int], clean_buttons: list[str], operation_stack: list[int], reachable_numbers: dict[str, str] ):
     if len(operation_stack) > limit:
@@ -85,10 +121,7 @@ limit = 12
 depth = 0
 inner_buttons = ["", *clean_buttons] # add a no op at the front
 
-for i in range(0, len(clean_buttons)):
-    operation_stack.append(i)
-    reachable_numbers = recursive_dfs_modified(limit, display, clean_buttons, operation_stack, reachable_numbers)
-    operation_stack.pop()
+reachable_numbers = IterativeBFS(display, clean_buttons)
 
 """ 
 while Unsatisfied:
